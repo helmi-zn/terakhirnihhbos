@@ -11,7 +11,6 @@
       --bg-card: #0b192c;
       --border-card: #163252;
       --accent-blue: #1677c5;
-      --accent-blue-hover: #1e8be3;
       --accent-cyan: #22b8cf;
       --text-main: #e6f1ff;
       --text-muted: #7f9bb8;
@@ -25,7 +24,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
     body { background: var(--bg-main); color: var(--text-main); padding: 12px; min-height: 100vh; display: flex; flex-direction: column; gap: 12px; }
 
-    /* Top Telemetry Bar */
     .top-bar { display: grid; grid-template-columns: 1.1fr 1.2fr 1.4fr 0.9fr 0.9fr; gap: 10px; }
     .card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 10px; padding: 12px 14px; }
     .label-sm { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
@@ -40,11 +38,9 @@
     .status-err { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-text); }
     .status-ok { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); }
 
-    /* Main Grid */
     .main-grid { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 12px; flex: 1; }
     .col { display: flex; flex-direction: column; gap: 12px; }
 
-    /* Drive Buttons */
     .btn-drive {
       background: var(--accent-blue); border: none; border-radius: 12px; color: #fff;
       font-size: 22px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
@@ -54,12 +50,10 @@
     .btn-v { flex: 1; min-height: 150px; }
     .steer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 210px; }
 
-    /* Sliders */
     input[type="range"] { width: 100%; accent-color: #2997ff; cursor: pointer; margin: 8px 0; }
     .slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
     .slider-foot { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
 
-    /* Center Status Panel */
     .rc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .rc-title { font-size: 15px; font-weight: 800; letter-spacing: 0.5px; }
     .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
@@ -75,7 +69,6 @@
     .metric-box { background: #071324; border: 1px solid var(--border-card); border-radius: 8px; padding: 8px 10px; }
     .metric-val { font-size: 14px; font-weight: 700; margin-top: 3px; }
 
-    /* Chart & Serial */
     .chart-box { flex: 1; display: flex; flex-direction: column; min-height: 180px; }
     .box-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
     .canvas-wrap { flex: 1; background: #071324; border: 1px solid var(--border-card); border-radius: 8px; position: relative; min-height: 150px; }
@@ -88,18 +81,16 @@
     }
     .link-btn { background: none; border: none; color: #2997ff; font-size: 12px; font-weight: 600; cursor: pointer; }
 
-    /* Servo Controls */
     .servo-group { margin-top: 10px; }
     .servo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
     .btn-servo { background: var(--accent-blue); border: none; border-radius: 7px; color: #fff; font-weight: 700; font-size: 12px; padding: 9px; cursor: pointer; }
     .btn-servo:active { background: #0e5591; }
 
-    /* Modal */
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 99; }
-    .modal { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 12px; padding: 20px; width: 92%; max-width: 400px; }
+    .modal { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 12px; padding: 20px; width: 92%; max-width: 420px; }
     .modal h3 { margin-bottom: 12px; font-size: 16px; }
     .modal label { display: block; font-size: 12px; color: var(--text-muted); margin: 8px 0 4px; }
-    .modal input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-card); background: #06101e; color: #fff; }
+    .modal input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-card); background: #06101e; color: #fff; user-select: text; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     @media (max-width: 900px) {
@@ -110,7 +101,6 @@
 </head>
 <body>
 
-  <!-- TOP TELEMETRY -->
   <div class="top-bar">
     <div class="card">
       <div class="label-sm">SUHU (DHT11)</div>
@@ -132,9 +122,7 @@
     <div class="status-box status-err" id="boxFirebase">Firebase Gagal</div>
   </div>
 
-  <!-- MAIN WORKSPACE -->
   <div class="main-grid">
-    <!-- LEFT: MAJU / MUNDUR / KECEPATAN -->
     <div class="col">
       <button class="btn-drive btn-v" id="btnMaju"
         onpointerdown="kirimArah('MAJU')" onpointerup="kirimArah('STOP')" onpointerleave="kirimArah('STOP')">MAJU</button>
@@ -150,7 +138,6 @@
       </div>
     </div>
 
-    <!-- CENTER: STATUS, CHART, SERIAL -->
     <div class="col">
       <div class="card">
         <div class="rc-header">
@@ -195,7 +182,6 @@
       </div>
     </div>
 
-    <!-- RIGHT: BELOK & SERVO -->
     <div class="col">
       <div class="card">
         <div class="label-sm" style="text-align:center;">BELOK MOBIL</div>
@@ -231,25 +217,32 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIGURASI MQTT PUBLIK -->
+  <!-- MODAL KONFIGURASI BROKER (PUBLIK MAUPUN PRIVAT) -->
   <div class="modal-backdrop" id="modalConfig">
     <div class="modal">
-      <h3>Pengaturan Server MQTT Publik</h3>
+      <h3>Pengaturan Server MQTT</h3>
       <label>URL Broker WebSocket (WSS)</label>
-      <input type="text" id="inpBroker" value="wss://broker.hivemq.com:8884/mqtt" />
+      <input type="text" id="inpBroker" placeholder="wss://broker.hivemq.com:8884/mqtt" />
+      <label>Username MQTT (Kosongkan jika broker publik)</label>
+      <input type="text" id="inpUser" placeholder="Opsional untuk broker privat" />
+      <label>Password MQTT (Kosongkan jika broker publik)</label>
+      <input type="password" id="inpPass" placeholder="Opsional untuk broker privat" />
       <label>Topik Utama Robot</label>
       <input type="text" id="inpTopik" value="garuda_team01/spirit" />
       <div class="modal-actions">
         <button class="btn-outline" onclick="tutupModal()">Batal</button>
-        <button class="btn-servo" onclick="simpanKoneksi()">Hubungkan</button>
+        <button class="btn-servo" onclick="simpanKoneksi()">Simpan & Hubungkan</button>
       </div>
     </div>
   </div>
 
   <script>
-    const FIREBASE_URL = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team01.json";
+    const FIREBASE_URL = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team12.json";
     let brokerUrl = localStorage.getItem("mqtt_broker") || "wss://broker.hivemq.com:8884/mqtt";
+    let mqttUser = localStorage.getItem("mqtt_user") || "";
+    let mqttPass = localStorage.getItem("mqtt_pass") || "";
     let topikUtama = localStorage.getItem("mqtt_topik") || "garuda_team01/spirit";
+
     let client = null;
     let lastRobotMsg = 0;
     let dataSuhu = [];
@@ -282,13 +275,29 @@
       boxBroker.textContent = "Menghubungkan...";
 
       const clientId = "WebCtrl_Spirit_" + Math.random().toString(16).slice(2, 8);
-      client = mqtt.connect(brokerUrl, { clientId, clean: true, reconnectPeriod: 3000 });
+      const options = {
+        clientId,
+        clean: true,
+        reconnectPeriod: 4000,
+        connectTimeout: 8000
+      };
+      if (mqttUser) options.username = mqttUser;
+      if (mqttPass) options.password = mqttPass;
+
+      tambahLog("Menghubungkan ke " + brokerUrl + "...");
+      client = mqtt.connect(brokerUrl, options);
 
       client.on("connect", () => {
         boxBroker.className = "status-box status-ok";
         boxBroker.textContent = "Broker Terhubung";
-        tambahLog("Terhubung ke server publik: " + brokerUrl);
+        tambahLog("Terhubung ke broker! Subscribe topik: " + topikUtama + "/#");
         client.subscribe(topikUtama + "/#");
+      });
+
+      client.on("error", (err) => {
+        boxBroker.className = "status-box status-err";
+        boxBroker.textContent = "Broker Error";
+        tambahLog("Gagal koneksi MQTT: " + (err.message || "Timeout / Ditolak"));
       });
 
       client.on("close", () => {
@@ -444,14 +453,20 @@
 
     function bukaModal() {
       document.getElementById("inpBroker").value = brokerUrl;
+      document.getElementById("inpUser").value = mqttUser;
+      document.getElementById("inpPass").value = mqttPass;
       document.getElementById("inpTopik").value = topikUtama;
       document.getElementById("modalConfig").style.display = "flex";
     }
     function tutupModal() { document.getElementById("modalConfig").style.display = "none"; }
     function simpanKoneksi() {
       brokerUrl = document.getElementById("inpBroker").value.trim();
+      mqttUser = document.getElementById("inpUser").value.trim();
+      mqttPass = document.getElementById("inpPass").value;
       topikUtama = document.getElementById("inpTopik").value.trim();
       localStorage.setItem("mqtt_broker", brokerUrl);
+      localStorage.setItem("mqtt_user", mqttUser);
+      localStorage.setItem("mqtt_pass", mqttPass);
       localStorage.setItem("mqtt_topik", topikUtama);
       tutupModal();
       hubungkanMQTT();
@@ -472,7 +487,7 @@
       }
     });
 
-    tambahLog("Aplikasi siap. Menghubungkan ke broker publik...");
+    tambahLog("Aplikasi siap.");
     hubungkanMQTT();
   </script>
 </body>
