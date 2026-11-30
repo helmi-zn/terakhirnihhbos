@@ -544,6 +544,7 @@
     let topikUtama = localStorage.getItem("mqtt_topik") || "garuda_team12/spirit";
 
     let client = null;
+    let robotOnline = false;
     let lastRobotMsg = 0;
     let dataSuhu = [];
     let logCsv = ["Waktu,Suhu_C"];
@@ -571,17 +572,35 @@
     }
     function bersihkanLog() { document.getElementById("serialBox").innerHTML = ""; }
 
-    function updateJamLokal() {
+    function formatTanggalHariIni() {
       const now = new Date();
       const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][now.getDay()];
-      const tgl = `${hari}, ${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
-      document.getElementById("valTanggal").textContent = tgl;
-      if (Date.now() - lastRobotMsg > 8000) {
-        document.getElementById("valWaktu").textContent = now.toTimeString().split(" ")[0];
+      return `${hari}, ${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
+    }
+
+    function resetTampilanOffline() {
+      document.getElementById("valSuhu").textContent = "-- °C";
+      document.getElementById("valWaktu").textContent = "--:--:--";
+      document.getElementById("valTanggal").textContent = "-";
+      document.getElementById("valSD").textContent = "-";
+      ["dotMotor","dotServo","dotDht","dotRtc","dotSd","dotWifi"].forEach(id => {
+        document.getElementById(id).classList.remove("on");
+      });
+    }
+
+    function setStatusRobot(online) {
+      robotOnline = online;
+      const badge = document.getElementById("badgeRobot");
+      if (online) {
+        badge.className = "badge badge-on";
+        badge.textContent = "ONLINE";
+        document.getElementById("txtLastSeen").textContent = "aktif barusan";
+      } else {
+        badge.className = "badge badge-off";
+        badge.textContent = "OFFLINE";
+        resetTampilanOffline();
       }
     }
-    setInterval(updateJamLokal, 1000);
-    updateJamLokal();
 
     function hubungkanMQTT() {
       if (client) { try { client.end(true); } catch (e) {} }
@@ -618,18 +637,38 @@
       client.on("close", () => {
         boxBroker.className = "status-box status-err";
         boxBroker.textContent = "Broker Terputus";
+        setStatusRobot(false);
       });
 
       client.on("message", (topic, payload) => {
         const msg = payload.toString();
-        lastRobotMsg = Date.now();
-        document.getElementById("txtLastSeen").textContent = "aktif barusan";
+
+        // Abaikan pesan echo dari tombol perintah web sendiri
+        const topikTelemetri = [
+          topikUtama + "/koneksi",
+          topikUtama + "/suhu",
+          topikUtama + "/waktu",
+          topikUtama + "/sd",
+          topikUtama + "/firebase",
+          topikUtama + "/serial",
+          topikUtama + "/status"
+        ];
+        if (!topikTelemetri.includes(topic)) return;
 
         if (topic === topikUtama + "/koneksi") {
-          setStatusRobot(msg === "ONLINE");
-        } else {
-          setStatusRobot(true);
+          if (msg === "ONLINE") {
+            lastRobotMsg = Date.now();
+            setStatusRobot(true);
+          } else {
+            setStatusRobot(false);
+            document.getElementById("txtLastSeen").textContent = "terputus";
+          }
+          return;
         }
+
+        // Pesan telemetri asli dari ESP32 menandakan ESP32 aktif
+        lastRobotMsg = Date.now();
+        setStatusRobot(true);
 
         if (topic === topikUtama + "/suhu") {
           const val = parseFloat(msg);
@@ -641,7 +680,8 @@
             logCsv.push(`${new Date().toLocaleTimeString()},${val.toFixed(2)}`);
           }
         } else if (topic === topikUtama + "/waktu") {
-          if (msg !== "--:--:--") document.getElementById("valWaktu").textContent = msg;
+          document.getElementById("valWaktu").textContent = msg;
+          document.getElementById("valTanggal").textContent = msg !== "--:--:--" ? formatTanggalHariIni() : "-";
         } else if (topic === topikUtama + "/sd") {
           document.getElementById("valSD").textContent = msg;
         } else if (topic === topikUtama + "/firebase") {
@@ -669,22 +709,9 @@
       });
     }
 
-    function setStatusRobot(online) {
-      const badge = document.getElementById("badgeRobot");
-      if (online) {
-        badge.className = "badge badge-on";
-        badge.textContent = "ONLINE";
-      } else {
-        badge.className = "badge badge-off";
-        badge.textContent = "OFFLINE";
-        ["dotMotor","dotServo","dotDht","dotRtc","dotSd","dotWifi"].forEach(id => {
-          document.getElementById(id).classList.remove("on");
-        });
-      }
-    }
-
+    // Jika tidak ada data telemetri dari ESP32 > 12 detik, otomatis kembali OFFLINE & kosongkan RTC
     setInterval(() => {
-      if (lastRobotMsg > 0 && Date.now() - lastRobotMsg > 12000) {
+      if (robotOnline && Date.now() - lastRobotMsg > 12000) {
         setStatusRobot(false);
         document.getElementById("txtLastSeen").textContent = "timeout";
       }
