@@ -29,6 +29,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
     html, body {
       width: 100%;
@@ -142,10 +143,9 @@
       min-height: 0;
     }
 
-    /* Drive Buttons (Anti Long-Press Cancel) */
-    .btn-drive {
+    /* Bantalan Sentuh Arah (Game-Pad Style) */
+    .pad-drive {
       background: var(--accent-blue);
-      border: none;
       border-radius: 12px;
       color: #fff;
       font-size: 20px;
@@ -155,16 +155,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.08s, transform 0.08s;
+      transition: background 0.06s, transform 0.06s;
       touch-action: none;
       -webkit-touch-callout: none;
     }
-    .btn-drive:active, .btn-drive.pressed {
+    .pad-drive.pressed {
       background: #0b4a80;
       box-shadow: inset 0 0 0 2px #58b4ff;
       transform: scale(0.98);
     }
-    .btn-v {
+    .pad-v {
       flex: 1;
       min-height: 0;
     }
@@ -309,7 +309,7 @@
       font-size: 11px;
       padding: 7px 4px;
       cursor: pointer;
-      touch-action: none;
+      touch-action: manipulation;
     }
     .btn-servo:active { background: #0e5591; }
 
@@ -357,7 +357,7 @@
       .status-box { font-size: 10px; padding: 4px 6px; border-radius: 8px; }
       .btn-fs { padding: 0 8px; font-size: 13px; border-radius: 8px; }
       .main-grid, .col { gap: 6px; }
-      .btn-drive { font-size: 15px; border-radius: 9px; }
+      .pad-drive { font-size: 15px; border-radius: 9px; }
       .steer-grid { min-height: 60px; gap: 6px; }
       .rc-header { margin-bottom: 4px; }
       .rc-title { font-size: 11px; }
@@ -392,7 +392,7 @@
     }
   </style>
 </head>
-<body>
+<body oncontextmenu="return false;">
 
   <!-- TOP TELEMETRY -->
   <div class="top-bar">
@@ -421,8 +421,8 @@
   <div class="main-grid">
     <!-- LEFT: MAJU / MUNDUR / KECEPATAN -->
     <div class="col">
-      <button class="btn-drive btn-v" id="btnMaju" data-arah="MAJU">MAJU</button>
-      <button class="btn-drive btn-v" id="btnMundur" data-arah="MUNDUR">MUNDUR</button>
+      <div role="button" class="pad-drive pad-v" id="btnMaju" data-arah="MAJU">MAJU</div>
+      <div role="button" class="pad-drive pad-v" id="btnMundur" data-arah="MUNDUR">MUNDUR</div>
       <div class="card">
         <div class="slider-head">
           <span>KECEPATAN MOTOR</span>
@@ -483,8 +483,8 @@
       <div class="card" style="flex:0.85;display:flex;flex-direction:column;">
         <div class="label-sm" style="text-align:center;">BELOK MOBIL</div>
         <div class="steer-grid">
-          <button class="btn-drive" id="btnKiri" data-arah="KIRI">KIRI</button>
-          <button class="btn-drive" id="btnKanan" data-arah="KANAN">KANAN</button>
+          <div role="button" class="pad-drive" id="btnKiri" data-arah="KIRI">KIRI</div>
+          <div role="button" class="pad-drive" id="btnKanan" data-arah="KANAN">KANAN</div>
         </div>
       </div>
 
@@ -532,11 +532,11 @@
   </div>
 
   <script>
-    // Blokir pop-up menu tekan-lama Chrome HP
-    window.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      return false;
-    }, { passive: false });
+    // Matikan seluruh pop-up tekan lama & pemilihan teks Chrome HP
+    document.addEventListener("contextmenu", (e) => e.preventDefault(), { passive: false });
+    document.addEventListener("selectstart", (e) => {
+      if (e.target.tagName !== "INPUT") e.preventDefault();
+    });
 
     let brokerUrl = localStorage.getItem("mqtt_broker") || "wss://broker.emqx.io:8084/mqtt";
     let mqttUser = localStorage.getItem("mqtt_user") || "";
@@ -548,6 +548,7 @@
     let dataSuhu = [];
     let logCsv = ["Waktu,Suhu_C"];
     let arahAktif = "STOP";
+    let urutanTekan = [];
 
     async function toggleLayarPenuh() {
       try {
@@ -698,27 +699,51 @@
       }
     }
 
-    // Pasang Pointer Capture pada semua tombol arah (MAJU, MUNDUR, KIRI, KANAN)
-    document.querySelectorAll(".btn-drive").forEach((btn) => {
-      const arah = btn.getAttribute("data-arah");
+    function tekanArah(arah, el) {
+      el.classList.add("pressed");
+      urutanTekan = urutanTekan.filter(a => a !== arah);
+      urutanTekan.push(arah);
+      kirimArah(arah);
+    }
 
-      btn.addEventListener("pointerdown", (e) => {
+    function lepasArah(arah, el) {
+      el.classList.remove("pressed");
+      urutanTekan = urutanTekan.filter(a => a !== arah);
+      const sisa = urutanTekan.length > 0 ? urutanTekan[urutanTekan.length - 1] : "STOP";
+      kirimArah(sisa);
+    }
+
+    // Event Sentuh HP (touchstart passive:false) + Mouse Laptop
+    document.querySelectorAll(".pad-drive").forEach((pad) => {
+      const arah = pad.getAttribute("data-arah");
+
+      pad.addEventListener("touchstart", (e) => {
         e.preventDefault();
-        btn.setPointerCapture(e.pointerId);
-        btn.classList.add("pressed");
-        kirimArah(arah);
+        tekanArah(arah, pad);
+      }, { passive: false });
+
+      pad.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        lepasArah(arah, pad);
+      }, { passive: false });
+
+      pad.addEventListener("touchcancel", (e) => {
+        e.preventDefault();
+        lepasArah(arah, pad);
+      }, { passive: false });
+
+      pad.addEventListener("mousedown", (e) => {
+        if (e.button === 0) tekanArah(arah, pad);
       });
+      pad.addEventListener("mouseup", () => lepasArah(arah, pad));
+      pad.addEventListener("mouseleave", () => lepasArah(arah, pad));
+    });
 
-      const lepasTombol = (e) => {
-        if (btn.hasPointerCapture(e.pointerId)) {
-          btn.releasePointerCapture(e.pointerId);
-        }
-        btn.classList.remove("pressed");
-        kirimArah("STOP");
-      };
-
-      btn.addEventListener("pointerup", lepasTombol);
-      btn.addEventListener("pointercancel", lepasTombol);
+    // Hentikan motor otomatis jika layar HP terkunci / pindah aplikasi
+    window.addEventListener("blur", () => {
+      urutanTekan = [];
+      document.querySelectorAll(".pad-drive").forEach(p => p.classList.remove("pressed"));
+      kirimArah("STOP");
     });
 
     function ubahKecepatan(val) {
@@ -808,16 +833,18 @@
     document.addEventListener("keydown", (e) => {
       if (e.repeat || e.target.tagName === "INPUT") return;
       const k = e.key.toLowerCase();
-      if (k === "w" || e.key === "ArrowUp") kirimArah("MAJU");
-      else if (k === "s" || e.key === "ArrowDown") kirimArah("MUNDUR");
-      else if (k === "a" || e.key === "ArrowLeft") kirimArah("KIRI");
-      else if (k === "d" || e.key === "ArrowRight") kirimArah("KANAN");
-      else if (k === " ") kirimArah("STOP");
+      if (k === "w" || e.key === "ArrowUp") tekanArah("MAJU", document.getElementById("btnMaju"));
+      else if (k === "s" || e.key === "ArrowDown") tekanArah("MUNDUR", document.getElementById("btnMundur"));
+      else if (k === "a" || e.key === "ArrowLeft") tekanArah("KIRI", document.getElementById("btnKiri"));
+      else if (k === "d" || e.key === "ArrowRight") tekanArah("KANAN", document.getElementById("btnKanan"));
+      else if (k === " ") { urutanTekan = []; kirimArah("STOP"); }
     });
     document.addEventListener("keyup", (e) => {
-      if (["w","s","a","d","arrowup","arrowdown","arrowleft","arrowright"].includes(e.key.toLowerCase())) {
-        kirimArah("STOP");
-      }
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") lepasArah("MAJU", document.getElementById("btnMaju"));
+      else if (k === "s" || e.key === "ArrowDown") lepasArah("MUNDUR", document.getElementById("btnMundur"));
+      else if (k === "a" || e.key === "ArrowLeft") lepasArah("KIRI", document.getElementById("btnKiri"));
+      else if (k === "d" || e.key === "ArrowRight") lepasArah("KANAN", document.getElementById("btnKanan"));
     });
 
     tambahLog("Aplikasi siap.");
