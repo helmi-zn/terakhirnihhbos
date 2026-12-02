@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kontrol Mobil RC - Spirit IoT</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg-main: #06101e;
@@ -428,7 +428,7 @@
           <span>KECEPATAN MOTOR</span>
           <span id="lblSpeed">180</span>
         </div>
-        <input type="range" id="rngSpeed" min="0" max="255" value="180" oninput="ubahKecepatan(this.value)" />
+        <input type="range" id="rngSpeed" min="0" max="255" value="180" oninput="ubahKecepatan(this.value)" onchange="ubahKecepatan(this.value, true)" />
         <div class="slider-foot"><span>0 - STOP</span><span>255 - MAX</span></div>
       </div>
     </div>
@@ -454,8 +454,8 @@
         <div class="metrics-grid">
           <div class="metric-box"><div class="label-sm">GERAK</div><div class="metric-val" id="mGerak">BERHENTI</div></div>
           <div class="metric-box"><div class="label-sm">KECEPATAN</div><div class="metric-val" id="mSpeed">71%</div></div>
-          <div class="metric-box"><div class="label-sm">NAIK/TURUN</div><div class="metric-val" id="mLengan">90 deg</div></div>
-          <div class="metric-box"><div class="label-sm">CAPIT</div><div class="metric-val" id="mCapit">90 deg</div></div>
+          <div class="metric-box"><div class="label-sm">NAIK/TURUN</div><div class="metric-val" id="mLengan">0 deg</div></div>
+          <div class="metric-box"><div class="label-sm">CAPIT</div><div class="metric-val" id="mCapit">180 deg</div></div>
         </div>
       </div>
 
@@ -492,8 +492,9 @@
         <div class="label-sm" style="text-align:center;">KONTROL CAPIT (SERVO)</div>
 
         <div>
-          <div class="slider-head"><span>Naik / Turun</span><span id="lblLengan">90 deg</span></div>
-          <input type="range" id="rngLengan" min="0" max="180" value="90" oninput="setServo('lengan', this.value)" />
+          <div class="slider-head"><span>Naik / Turun</span><span id="lblLengan">0 deg</span></div>
+          <input type="range" id="rngLengan" min="0" max="180" value="0"
+                 oninput="setServo('lengan', this.value)" onchange="setServo('lengan', this.value, true)" />
           <div class="servo-btns">
             <button class="btn-servo" onclick="geserServo('lengan', 10)">NAIK (+10)</button>
             <button class="btn-servo" onclick="geserServo('lengan', -10)">TURUN (-10)</button>
@@ -501,8 +502,9 @@
         </div>
 
         <div>
-          <div class="slider-head"><span>Capit Barang</span><span id="lblCapit">90 deg</span></div>
-          <input type="range" id="rngCapit" min="0" max="180" value="90" oninput="setServo('capit', this.value)" />
+          <div class="slider-head"><span>Capit Barang</span><span id="lblCapit">180 deg</span></div>
+          <input type="range" id="rngCapit" min="0" max="180" value="180"
+                 oninput="setServo('capit', this.value)" onchange="setServo('capit', this.value, true)" />
           <div class="servo-btns">
             <button class="btn-servo" onclick="geserServo('capit', 10)">BUKA (+10)</button>
             <button class="btn-servo" onclick="geserServo('capit', -10)">TUTUP (-10)</button>
@@ -538,10 +540,17 @@
       if (e.target.tagName !== "INPUT") e.preventDefault();
     });
 
-    let brokerUrl = localStorage.getItem("mqtt_broker") || "wss://broker.emqx.io:8084/mqtt";
-    let mqttUser = localStorage.getItem("mqtt_user") || "";
-    let mqttPass = localStorage.getItem("mqtt_pass") || "";
-    let topikUtama = localStorage.getItem("mqtt_topik") || "garuda_team12/spirit";
+    function bacaSimpan(kunci, bawaan) {
+      try { return localStorage.getItem(kunci) || bawaan; } catch (e) { return bawaan; }
+    }
+    function tulisSimpan(kunci, nilai) {
+      try { localStorage.setItem(kunci, nilai); } catch (e) {}
+    }
+
+    let brokerUrl = bacaSimpan("mqtt_broker", "wss://broker.emqx.io:8084/mqtt");
+    let mqttUser = bacaSimpan("mqtt_user", "");
+    let mqttPass = bacaSimpan("mqtt_pass", "");
+    let topikUtama = bacaSimpan("mqtt_topik", "garuda_team12/spirit");
 
     let client = null;
     let robotOnline = false;
@@ -550,6 +559,10 @@
     let logCsv = ["Waktu,Suhu_C"];
     let arahAktif = "STOP";
     let urutanTekan = [];
+
+    // Batas kirim slider (ms) agar broker & log ESP32 tidak kebanjiran
+    const JEDA_KIRIM = 100;
+    let terakhirKirim = { lengan: 0, capit: 0, kecepatan: 0 };
 
     async function toggleLayarPenuh() {
       try {
@@ -567,7 +580,10 @@
     function tambahLog(teks) {
       const box = document.getElementById("serialBox");
       const now = new Date().toTimeString().split(" ")[0];
-      box.innerHTML += `<div>[${now}] ${teks}</div>`;
+      const baris = document.createElement("div");
+      baris.textContent = `[${now}] ${teks}`;
+      box.appendChild(baris);
+      while (box.children.length > 200) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
     }
     function bersihkanLog() { document.getElementById("serialBox").innerHTML = ""; }
@@ -773,30 +789,38 @@
       kirimArah("STOP");
     });
 
-    function ubahKecepatan(val) {
+    function ubahKecepatan(val, paksa = false) {
       document.getElementById("lblSpeed").textContent = val;
       document.getElementById("mSpeed").textContent = Math.round((val / 255) * 100) + "%";
+
+      const sekarang = Date.now();
+      if (!paksa && sekarang - terakhirKirim.kecepatan < JEDA_KIRIM) return;
+      terakhirKirim.kecepatan = sekarang;
+
       if (client && client.connected) client.publish(topikUtama + "/kecepatan", String(val));
     }
 
-    function setServo(jenis, val) {
+    // Servo: posisi awal sama dengan ESP32 (lengan 0, capit 180)
+    function setServo(jenis, val, paksa = false) {
       val = Math.max(0, Math.min(180, parseInt(val)));
-      if (jenis === "lengan") {
-        document.getElementById("rngLengan").value = val;
-        document.getElementById("lblLengan").textContent = val + " deg";
-        document.getElementById("mLengan").textContent = val + " deg";
-        if (client && client.connected) client.publish(topikUtama + "/lengan", String(val));
-      } else {
-        document.getElementById("rngCapit").value = val;
-        document.getElementById("lblCapit").textContent = val + " deg";
-        document.getElementById("mCapit").textContent = val + " deg";
-        if (client && client.connected) client.publish(topikUtama + "/capit", String(val));
-      }
+      const idRng = jenis === "lengan" ? "rngLengan" : "rngCapit";
+      const idLbl = jenis === "lengan" ? "lblLengan" : "lblCapit";
+      const idMet = jenis === "lengan" ? "mLengan"   : "mCapit";
+
+      document.getElementById(idRng).value = val;
+      document.getElementById(idLbl).textContent = val + " deg";
+      document.getElementById(idMet).textContent = val + " deg";
+
+      const sekarang = Date.now();
+      if (!paksa && sekarang - terakhirKirim[jenis] < JEDA_KIRIM) return; // maks 10x/detik
+      terakhirKirim[jenis] = sekarang;
+
+      if (client && client.connected) client.publish(topikUtama + "/" + jenis, String(val));
     }
 
     function geserServo(jenis, delta) {
       const cur = parseInt(document.getElementById(jenis === "lengan" ? "rngLengan" : "rngCapit").value);
-      setServo(jenis, cur + delta);
+      setServo(jenis, cur + delta, true);
     }
 
     function gambarGrafik() {
@@ -849,10 +873,10 @@
       mqttUser = document.getElementById("inpUser").value.trim();
       mqttPass = document.getElementById("inpPass").value;
       topikUtama = document.getElementById("inpTopik").value.trim();
-      localStorage.setItem("mqtt_broker", brokerUrl);
-      localStorage.setItem("mqtt_user", mqttUser);
-      localStorage.setItem("mqtt_pass", mqttPass);
-      localStorage.setItem("mqtt_topik", topikUtama);
+      tulisSimpan("mqtt_broker", brokerUrl);
+      tulisSimpan("mqtt_user", mqttUser);
+      tulisSimpan("mqtt_pass", mqttPass);
+      tulisSimpan("mqtt_topik", topikUtama);
       tutupModal();
       hubungkanMQTT();
     }
