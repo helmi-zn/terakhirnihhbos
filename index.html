@@ -49,7 +49,7 @@
     /* Top Telemetry Bar */
     .top-bar {
       display: grid;
-      grid-template-columns: 1fr 1.15fr 1.35fr 0.9fr 0.9fr auto auto;
+      grid-template-columns: 1fr 1.15fr 1.35fr 0.9fr 0.9fr auto;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -330,13 +330,10 @@
       padding: 16px;
       width: 92%;
       max-width: 400px;
-      max-height: 92dvh;
-      overflow-y: auto;
-      touch-action: pan-y;
     }
     .modal h3 { margin-bottom: 8px; font-size: 15px; }
     .modal label { display: block; font-size: 11px; color: var(--text-muted); margin: 6px 0 3px; }
-    .modal input, .modal select {
+    .modal input {
       width: 100%;
       padding: 7px 9px;
       border-radius: 6px;
@@ -347,19 +344,6 @@
       -webkit-user-select: text;
     }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-
-    /* Blok WiFi Manager */
-    .wifi-info {
-      font-size: 12px;
-      line-height: 1.6;
-      white-space: pre-line;
-      background: #071324;
-      border: 1px solid var(--border-card);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-    }
-    .wifi-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 
     /* Penyesuaian Layar HP (Tinggi Pendek / Landscape) */
     @media (max-width: 950px), (max-height: 520px) {
@@ -389,7 +373,6 @@
       .slider-foot { display: none; }
       input[type="range"] { margin: 2px 0; }
       .btn-servo { font-size: 9.5px; padding: 5px 3px; }
-      .wifi-info { font-size: 10.5px; padding: 5px 8px; }
     }
 
     /* Paksa Tampilan Landscape Penuh Jika HP Masih Posisi Tegak (Portrait) */
@@ -431,7 +414,6 @@
     </div>
     <div class="status-box status-err" id="boxBroker" onclick="bukaModal()">Broker Terputus</div>
     <div class="status-box status-err" id="boxFirebase">Firebase Menunggu</div>
-    <button class="btn-fs" onclick="bukaWifi()" title="WiFi Manager">📶</button>
     <button class="btn-fs" onclick="toggleLayarPenuh()" title="Layar Penuh Landscape">⛶</button>
   </div>
 
@@ -530,37 +512,6 @@
     </div>
   </div>
 
-  <!-- MODAL WIFI MANAGER ROBOT -->
-  <div class="modal-backdrop" id="modalWifi">
-    <div class="modal">
-      <h3>📶 WiFi Manager Robot</h3>
-      <div class="wifi-info" id="wifiInfo">Menunggu data dari robot...</div>
-
-      <div class="wifi-btns" style="margin-top:0;">
-        <button class="btn-outline" onclick="scanWifi()">🔍 Scan WiFi</button>
-      </div>
-
-      <label>Jaringan terdeteksi</label>
-      <select id="selWifi" onchange="document.getElementById('inpWifiSsid').value=this.value">
-        <option value="">-- tekan Scan dulu --</option>
-      </select>
-
-      <label>SSID</label>
-      <input type="text" id="inpWifiSsid" placeholder="Nama hotspot" />
-      <label>Password</label>
-      <input type="password" id="inpWifiPass" placeholder="Password hotspot" />
-
-      <div class="wifi-info" id="wifiHasil" style="margin-top:8px;margin-bottom:0;">-</div>
-
-      <div class="wifi-btns">
-        <button class="btn-servo" style="padding:7px 12px;" onclick="gantiWifi()">Ganti WiFi</button>
-        <button class="btn-outline" onclick="bukaPortalWifi()">Buka Portal</button>
-        <button class="btn-outline" onclick="resetWifi()">Reset WiFi</button>
-        <button class="btn-outline" onclick="tutupWifi()">Tutup</button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL KONFIGURASI BROKER -->
   <div class="modal-backdrop" id="modalConfig">
     <div class="modal">
@@ -572,7 +523,7 @@
       <label>Password MQTT (Kosongkan jika broker publik)</label>
       <input type="password" id="inpPass" placeholder="Opsional untuk broker privat" />
       <label>Topik Utama Robot</label>
-      <input type="text" id="inpTopik" value="garuda_team12/spirit_x7k2q9" />
+      <input type="text" id="inpTopik" value="garuda_team12/spirit" />
       <div class="modal-actions">
         <button class="btn-outline" onclick="tutupModal()">Batal</button>
         <button class="btn-servo" style="padding:7px 14px;" onclick="simpanKoneksi()">Simpan & Hubungkan</button>
@@ -590,7 +541,7 @@
     let brokerUrl = localStorage.getItem("mqtt_broker") || "wss://broker.emqx.io:8084/mqtt";
     let mqttUser = localStorage.getItem("mqtt_user") || "";
     let mqttPass = localStorage.getItem("mqtt_pass") || "";
-    let topikUtama = localStorage.getItem("mqtt_topik2") || "garuda_team12/spirit_x7k2q9";
+    let topikUtama = localStorage.getItem("mqtt_topik") || "garuda_team12/spirit";
 
     let client = null;
     let robotOnline = false;
@@ -632,7 +583,6 @@
       document.getElementById("valWaktu").textContent = "--:--:--";
       document.getElementById("valTanggal").textContent = "-";
       document.getElementById("valSD").textContent = "-";
-      document.getElementById("wifiInfo").textContent = "Robot offline";
       ["dotMotor","dotServo","dotDht","dotRtc","dotSd","dotWifi"].forEach(id => {
         document.getElementById(id).classList.remove("on");
       });
@@ -701,10 +651,7 @@
           topikUtama + "/sd",
           topikUtama + "/firebase",
           topikUtama + "/serial",
-          topikUtama + "/status",
-          topikUtama + "/wifi/info",
-          topikUtama + "/wifi/daftar",
-          topikUtama + "/wifi/hasil"
+          topikUtama + "/status"
         ];
         if (!topikTelemetri.includes(topic)) return;
 
@@ -748,27 +695,6 @@
           }
         } else if (topic === topikUtama + "/serial") {
           tambahLog("[ESP32] " + msg);
-        } else if (topic === topikUtama + "/wifi/info") {
-          try {
-            const w = JSON.parse(msg);
-            document.getElementById("wifiInfo").textContent =
-              `SSID: ${w.ssid}\nIP: ${w.ip}\nSinyal: ${w.rssi} dBm`;
-          } catch (e) {}
-        } else if (topic === topikUtama + "/wifi/daftar") {
-          const sel = document.getElementById("selWifi");
-          sel.innerHTML = '<option value="">-- pilih jaringan --</option>';
-          msg.split("|").filter(Boolean).forEach(item => {
-            const [s, r] = item.split(";");
-            if (!s) return;
-            const o = document.createElement("option");
-            o.value = s;
-            o.textContent = `${s} (${r} dBm)`;
-            sel.appendChild(o);
-          });
-          setWifiHasil("Scan selesai");
-        } else if (topic === topikUtama + "/wifi/hasil") {
-          setWifiHasil(msg);
-          tambahLog("[WiFi] " + msg);
         } else if (topic === topikUtama + "/status") {
           try {
             const st = JSON.parse(msg);
@@ -926,47 +852,13 @@
       localStorage.setItem("mqtt_broker", brokerUrl);
       localStorage.setItem("mqtt_user", mqttUser);
       localStorage.setItem("mqtt_pass", mqttPass);
-      localStorage.setItem("mqtt_topik2", topikUtama);
+      localStorage.setItem("mqtt_topik", topikUtama);
       tutupModal();
       hubungkanMQTT();
     }
 
-    // ================= WIFI MANAGER ROBOT =================
-    function bukaWifi() { document.getElementById("modalWifi").style.display = "flex"; }
-    function tutupWifi() { document.getElementById("modalWifi").style.display = "none"; }
-    function setWifiHasil(t) { document.getElementById("wifiHasil").textContent = t; }
-
-    function kirimWifi(sub, isi) {
-      if (!(client && client.connected)) { setWifiHasil("Broker belum terhubung"); return false; }
-      if (!robotOnline) { setWifiHasil("Robot sedang offline"); return false; }
-      client.publish(topikUtama + "/wifi/" + sub, isi || "");   // jangan pakai retain
-      return true;
-    }
-
-    function scanWifi() {
-      if (kirimWifi("scan")) setWifiHasil("Memindai jaringan... (±3 detik)");
-    }
-
-    function gantiWifi() {
-      const ssid = document.getElementById("inpWifiSsid").value.trim();
-      const pass = document.getElementById("inpWifiPass").value;
-      if (!ssid) { setWifiHasil("Isi SSID dulu"); return; }
-      if (!confirm("Robot akan berhenti & pindah ke \"" + ssid + "\". Lanjut?")) return;
-      if (kirimWifi("ganti", ssid + "\n" + pass)) setWifiHasil("Perintah dikirim, tunggu ±15-30 detik...");
-    }
-
-    function bukaPortalWifi() {
-      if (!confirm("Robot akan membuka portal WiFiManager dan tidak bisa dikontrol sampai selesai. Lanjut?")) return;
-      if (kirimWifi("portal")) setWifiHasil("Portal dibuka. Sambung HP ke WiFi Spirit-Robot-Setup.");
-    }
-
-    function resetWifi() {
-      if (!confirm("Hapus WiFi tersimpan di robot dan restart?")) return;
-      if (kirimWifi("reset")) setWifiHasil("Reset dikirim...");
-    }
-
     document.addEventListener("keydown", (e) => {
-      if (e.repeat || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.repeat || e.target.tagName === "INPUT") return;
       const k = e.key.toLowerCase();
       if (k === "w" || e.key === "ArrowUp") tekanArah("MAJU", document.getElementById("btnMaju"));
       else if (k === "s" || e.key === "ArrowDown") tekanArah("MUNDUR", document.getElementById("btnMundur"));
@@ -981,13 +873,6 @@
       else if (k === "a" || e.key === "ArrowLeft") lepasArah("KIRI", document.getElementById("btnKiri"));
       else if (k === "d" || e.key === "ArrowRight") lepasArah("KANAN", document.getElementById("btnKanan"));
     });
-
-    // Failsafe: kirim ulang arah aktif tiap 200 ms selama tombol ditahan
-    setInterval(() => {
-      if (arahAktif !== "STOP" && client && client.connected) {
-        client.publish(topikUtama + "/arah", arahAktif);
-      }
-    }, 200);
 
     tambahLog("Aplikasi siap.");
     hubungkanMQTT();
