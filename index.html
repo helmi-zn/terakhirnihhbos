@@ -572,7 +572,7 @@
       <label>Password MQTT (Kosongkan jika broker publik)</label>
       <input type="password" id="inpPass" placeholder="Opsional untuk broker privat" />
       <label>Topik Utama Robot</label>
-      <input type="text" id="inpTopik" value="garuda_team12/spirit" />
+      <input type="text" id="inpTopik" value="garuda_team12/spirit_x7k2q9" />
       <div class="modal-actions">
         <button class="btn-outline" onclick="tutupModal()">Batal</button>
         <button class="btn-servo" style="padding:7px 14px;" onclick="simpanKoneksi()">Simpan & Hubungkan</button>
@@ -590,7 +590,7 @@
     let brokerUrl = localStorage.getItem("mqtt_broker") || "wss://broker.emqx.io:8084/mqtt";
     let mqttUser = localStorage.getItem("mqtt_user") || "";
     let mqttPass = localStorage.getItem("mqtt_pass") || "";
-    let topikUtama = localStorage.getItem("mqtt_topik") || "garuda_team12/spirit";
+    let topikUtama = localStorage.getItem("mqtt_topik2") || "garuda_team12/spirit_x7k2q9";
 
     let client = null;
     let robotOnline = false;
@@ -926,7 +926,7 @@
       localStorage.setItem("mqtt_broker", brokerUrl);
       localStorage.setItem("mqtt_user", mqttUser);
       localStorage.setItem("mqtt_pass", mqttPass);
-      localStorage.setItem("mqtt_topik", topikUtama);
+      localStorage.setItem("mqtt_topik2", topikUtama);
       tutupModal();
       hubungkanMQTT();
     }
@@ -981,6 +981,13 @@
       else if (k === "a" || e.key === "ArrowLeft") lepasArah("KIRI", document.getElementById("btnKiri"));
       else if (k === "d" || e.key === "ArrowRight") lepasArah("KANAN", document.getElementById("btnKanan"));
     });
+
+    // Failsafe: kirim ulang arah aktif tiap 200 ms selama tombol ditahan
+    setInterval(() => {
+      if (arahAktif !== "STOP" && client && client.connected) {
+        client.publish(topikUtama + "/arah", arahAktif);
+      }
+    }, 200);
 
     tambahLog("Aplikasi siap.");
     hubungkanMQTT();
