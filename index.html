@@ -2,559 +2,990 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>SPIRIT - Dashboard Mobil Evakuasi</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Dashboard Mobil IoT - SPIRIT</title>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
-body{background:#f1f5f9;color:#0f172a;padding:10px}
-.header{background:#1d4ed8;color:white;padding:15px;border-radius:12px;margin-bottom:10px}
-.header h2{font-size:20px}
-.header p{font-size:12px;margin-top:5px}
-.status,.data,.main{display:grid;gap:8px;margin-bottom:10px}
-.status{grid-template-columns:repeat(3,1fr)}
-.data{grid-template-columns:repeat(3,1fr)}
-.card{background:white;border:1px solid #ddd;border-radius:10px;padding:12px;text-align:center;min-width:0}
-.card small{display:block;color:#64748b;font-size:12px}
-.card strong{display:block;margin-top:6px;font-size:16px;overflow-wrap:anywhere}
-.pill{font-size:11px;padding:9px 4px;border-radius:8px;background:#fee2e2;color:#b91c1c;text-align:center;font-weight:bold}
-.pill.ok{background:#dcfce7;color:#15803d}
-.main{grid-template-columns:1fr 1fr}
-.panel{background:white;padding:12px;border-radius:12px;border:1px solid #ddd}
-h3{font-size:14px;margin-bottom:10px;text-align:center}
-button{border:0;background:#2563eb;color:white;border-radius:9px;padding:14px 8px;font-weight:bold;font-size:14px;touch-action:none;cursor:pointer}
-button:active{background:#1e3a8a}
-.motor-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.motor-grid button{min-height:65px}
-.full{grid-column:span 2}
-input[type=range]{width:100%;margin:12px 0}
-.value{font-size:13px;font-weight:bold;text-align:center}
-.servo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.servo-grid button{padding:12px 4px}
-.chart-panel,.serial-panel{margin-bottom:10px}
-.chart-wrap{height:220px}
-#serialBox{height:150px;overflow:auto;background:#0f172a;color:#86efac;padding:10px;border-radius:8px;font-family:monospace;font-size:12px}
-.actions{display:flex;gap:8px;margin-top:10px}
-.actions button{flex:1}
-.download{width:100%;margin-top:8px;background:#15803d}
-.clear{background:#64748b;padding:7px 12px;font-size:12px}
-.settings{margin-top:10px;background:#e2e8f0;color:#0f172a;width:100%}
-.modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:20px}
-.modal-box{background:white;padding:20px;border-radius:12px;width:100%;max-width:350px}
-.modal-box input{width:100%;padding:10px;margin:7px 0 12px;border:1px solid #ccc;border-radius:7px}
-@media(max-width:600px){
- .status{grid-template-columns:1fr 1fr 1fr}
- .data{grid-template-columns:1fr 1fr}
- .data .card:last-child{grid-column:span 2}
- .main{grid-template-columns:1fr 1fr}
+:root{
+  --bg:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --blue-soft:#dbeafe; --blue-line:#93c5fd;
+  --red:#dc2626; --green:#16a34a;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100dvh;background:var(--bg);color:var(--ink);overflow:hidden}
+body{padding:8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+
+/* BARIS 1: STATUS KONEKSI */
+.status-bar{display:flex;gap:8px;height:40px;flex-shrink:0;align-items:stretch}
+.brand{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;font-weight:700;font-size:.95rem;padding-left:4px;white-space:nowrap}
+.brand small{font-weight:500;color:var(--muted);margin-left:8px;font-size:.72rem}
+.pill{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:0 14px;border-radius:8px;font-size:.78rem;font-weight:600;
+  background:#fff;border:2px solid var(--red);color:var(--red);white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{border-color:var(--green);color:var(--green)}
+.btn-set{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:0 14px;font-size:.78rem;font-weight:600;cursor:pointer}
+.btn-set:active{transform:scale(.96)}
+
+/* BARIS 2: DATA */
+.info-bar{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;height:58px;flex-shrink:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center}
+.card .lbl{font-size:.68rem;color:var(--muted);font-weight:500}
+.card .val{font-size:1.05rem;font-weight:700;margin-top:2px}
+.sd-card{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.btn-dl{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.74rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn-dl:active{background:var(--blue-dark);transform:scale(.96)}
+
+/* AREA UTAMA */
+.main{flex:1;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;min-height:0}
+.panel{border-radius:12px;padding:10px;display:flex;flex-direction:column;min-height:0}
+.panel.blue{background:var(--blue-soft);border:1px solid var(--blue-line)}
+.panel.plain{background:#fff;border:1px solid var(--line)}
+.ptitle{font-size:.74rem;font-weight:700;text-align:center;margin-bottom:8px;flex-shrink:0;color:var(--blue-dark)}
+
+.btn{background:var(--blue);color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;touch-action:none;transition:background .12s,transform .1s}
+.btn:hover{background:var(--blue-dark)}
+.btn:active{background:#1e3a8a;transform:scale(.97)}
+
+/* Motor */
+.speed{background:#fff;border:1px solid var(--blue-line);border-radius:8px;padding:7px 9px;margin-bottom:8px;flex-shrink:0}
+.speed-top{display:flex;justify-content:space-between;font-size:.7rem;font-weight:600;margin-bottom:5px;color:var(--blue-dark)}
+.speed-top span:last-child{font-family:'Roboto Mono',monospace}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:var(--blue-line);border-radius:4px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--blue);border:2px solid #fff}
+.dpad{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:8px;min-height:0}
+.dpad .wide{grid-column:span 2}
+
+/* Tengah */
+.center{display:flex;flex-direction:column;gap:8px;min-height:0}
+.chart-panel{flex:1.15}
+.serial-panel{flex:.85}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.74rem;font-weight:700}
+.head .sub{font-weight:500;color:var(--muted);font-size:.7rem}
+.chart-wrap{flex:1;position:relative;min-height:0}
+.clear{background:none;border:none;color:var(--blue);font-size:.72rem;font-weight:600;cursor:pointer}
+#serialBox{flex:1;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:'Roboto Mono',monospace;font-size:.72rem;color:#334155;overflow-y:auto;line-height:1.5;user-select:text;-webkit-user-select:text}
+
+/* Servo */
+.servo-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0}
+.servo-col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.servo-lbl{font-size:.72rem;font-weight:700;text-align:center;color:var(--blue-dark);flex-shrink:0}
+.servo-col .btn{flex:1}
+
+/* Kolom kiri & kanan */
+.col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.col .big{flex:1.5}.col .small{flex:1}
+.stack{flex:1;display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:8px;min-height:0}
+.pair{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0}
+.sub-lbl{font-size:.72rem;font-weight:700;text-align:center;color:var(--blue-dark);margin-bottom:8px;flex-shrink:0}
+
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:14px;padding:18px;width:90%;max-width:340px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.modal h3{font-size:.92rem;font-weight:700}
+.modal label{font-size:.75rem;color:var(--muted)}
+.modal input[type=text]{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;font-size:.85rem;outline:none;user-select:text;-webkit-user-select:text}
+.modal input[type=text]:focus{border-color:var(--blue)}
+.actions{display:flex;gap:8px;margin-top:4px}
+.actions .btn{flex:1;padding:9px}
+.btn-cancel{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;font-weight:600;font-size:.85rem;cursor:pointer}
+
+@media (max-width:760px){
+  .brand small{display:none}
+  .pill{padding:0 8px;gap:5px;font-size:.62rem}
+  .btn-set{padding:0 8px}
+  .info-bar{grid-template-columns:.9fr .9fr 1.7fr}
+}
+@media (max-height:450px){
+  body{padding:5px;gap:5px}
+  .status-bar{height:32px;gap:5px}
+  .pill,.btn-set{font-size:.66rem;padding:0 10px}
+  .brand{font-size:.8rem}
+  .info-bar{height:46px;gap:5px}
+  .card{padding:3px 8px}.card .lbl{font-size:.58rem}.card .val{font-size:.85rem;margin-top:0}
+  .btn-dl{padding:6px 9px;font-size:.66rem}
+  .main,.center,.col,.stack,.pair{gap:5px}.sub-lbl{margin-bottom:4px;font-size:.64rem}
+  .panel{padding:6px}.ptitle{margin-bottom:4px;font-size:.64rem}
+  .speed{padding:3px 6px;margin-bottom:5px}.speed-top{font-size:.62rem;margin-bottom:2px}
+  .btn{font-size:.76rem}
+  #serialBox{font-size:.64rem;padding:4px 6px}
 }
 </style>
 </head>
 
-<body>
+<body oncontextmenu="return false;">
 
-<div class="header">
-<h2>SPIRIT - MOBIL EVAKUASI</h2>
-<p>RumahLuckyGeng | Team 04 | UMRAH</p>
-</div>
-
-<div class="status">
-<div class="pill" id="brokerStatus">Broker Terputus</div>
-<div class="pill" id="espStatus">ESP32 Offline</div>
-<div class="pill" id="firebaseStatus">Firebase Menunggu</div>
+<!-- BARIS 1: STATUS KONEKSI -->
+<div class="status-bar">
+  <div class="brand">Dashboard Mobil IoT <small id="topicLabel">ID: RumahLuckyGeng/SPIRIT</small></div>
+  <div class="pill" id="brokerStatus">Broker Terputus</div>
+  <div class="pill" id="firebaseStatus">Firebase Menunggu</div>
+  <div class="pill" id="espStatus">ESP32 Offline</div>
+  <button class="btn-set" onclick="bukaModal()">⚙️ Ganti</button>
 </div>
 
-<div class="data">
-<div class="card">
-<small>🌡️ Suhu DS18B20</small>
-<strong id="valSuhu">-- °C</strong>
-</div>
-<div class="card">
-<small>🕒 Waktu RTC</small>
-<strong id="valWaktu">--:--:--</strong>
-</div>
-<div class="card">
-<small>💾 SD Card</small>
-<strong id="valSD">Menunggu</strong>
-</div>
+<!-- BARIS 2: DATA -->
+<div class="info-bar">
+  <div class="card"><div class="lbl">🌡️ Suhu</div><div class="val" id="valSuhu">-- °C</div></div>
+  <div class="card"><div class="lbl">🕒 Waktu RTC</div><div class="val" id="valWaktu">--:--:--</div></div>
+  <div class="card sd-card">
+    <div>
+      <div class="lbl">💾 SD Card</div>
+      <div class="val" id="valSD">Menunggu...</div>
+    </div>
+    <button class="btn-dl" onclick="unduhData()">⬇ Unduh Data (<span id="jmlData">0</span>)</button>
+  </div>
 </div>
 
+<!-- AREA UTAMA -->
 <div class="main">
 
-<div class="panel">
-<h3>⚡ KONTROL MOTOR</h3>
+  <!-- KIRI: MAJU/MUNDUR + BUKA/TUTUP -->
+  <div class="col">
+    <div class="panel blue big">
+      <div class="ptitle">KONTROL MOTOR</div>
+      <div class="speed">
+        <div class="speed-top"><span>⚡ Kecepatan PWM</span><span id="lblSpeed">200 (89%)</span></div>
+        <input type="range" id="speedSlider" min="0" max="225" value="200" oninput="ubahKecepatan(this.value)" />
+      </div>
+      <div class="stack">
+        <button class="btn" onmousedown="kirimArah('MAJU')" onmouseup="kirimArah('STOP')" onmouseleave="kirimArah('STOP')" ontouchstart="kirimArah('MAJU',event)" ontouchend="kirimArah('STOP',event)" ontouchcancel="kirimArah('STOP',event)">▲ MAJU</button>
+        <button class="btn" onmousedown="kirimArah('MUNDUR')" onmouseup="kirimArah('STOP')" onmouseleave="kirimArah('STOP')" ontouchstart="kirimArah('MUNDUR',event)" ontouchend="kirimArah('STOP',event)" ontouchcancel="kirimArah('STOP',event)">▼ MUNDUR</button>
+      </div>
+    </div>
 
-<div class="value" id="lblSpeed">PWM: 200</div>
-<input type="range" id="speedSlider" min="0" max="255" value="200">
+    <div class="panel blue small">
+      <div class="sub-lbl" id="lblServo2">Capit (75°)</div>
+      <div class="pair">
+        <button class="btn" onclick="gerakServo(2,15)">▲ BUKA</button>
+        <button class="btn" onclick="gerakServo(2,-15)">▼ TUTUP</button>
+      </div>
+    </div>
+  </div>
 
-<div class="motor-grid">
-<button data-direction="MAJU">▲ MAJU</button>
-<button data-direction="MUNDUR">▼ MUNDUR</button>
-<button data-direction="KIRI">◀ KIRI</button>
-<button data-direction="KANAN">KANAN ▶</button>
-<button class="full" id="stopButton" style="background:#dc2626">■ STOP</button>
-</div>
-</div>
+  <!-- TENGAH: GRAFIK & SERIAL -->
+  <div class="center">
+    <div class="panel plain chart-panel">
+      <div class="head"><span>📈 Grafik suhu terhadap waktu</span><span class="sub">30 data terakhir</span></div>
+      <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
+    </div>
 
-<div class="panel">
-<h3>🦾 SERVO LENGAN</h3>
-<div class="value" id="lblServo1">Lengan (10°)</div>
-<div class="servo-grid">
-<button onclick="gerakServo(1,15)">▲ NAIK</button>
-<button onclick="gerakServo(1,-15)">▼ TURUN</button>
-</div>
+    <div class="panel plain serial-panel">
+      <div class="head"><span>💻 Serial monitor ESP32</span><button class="clear" onclick="bersihkanSerial()">Bersihkan</button></div>
+      <div id="serialBox"></div>
+    </div>
+  </div>
 
-<hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+  <!-- KANAN: KIRI/KANAN + NAIK/TURUN -->
+  <div class="col">
+    <div class="panel blue big">
+      <div class="ptitle">BELOK MOBIL</div>
+      <div class="pair">
+        <button class="btn" onmousedown="kirimArah('KIRI')" onmouseup="kirimArah('STOP')" onmouseleave="kirimArah('STOP')" ontouchstart="kirimArah('KIRI',event)" ontouchend="kirimArah('STOP',event)" ontouchcancel="kirimArah('STOP',event)">◀ KIRI</button>
+        <button class="btn" onmousedown="kirimArah('KANAN')" onmouseup="kirimArah('STOP')" onmouseleave="kirimArah('STOP')" ontouchstart="kirimArah('KANAN',event)" ontouchend="kirimArah('STOP',event)" ontouchcancel="kirimArah('STOP',event)">KANAN ▶</button>
+      </div>
+    </div>
 
-<h3>✊ SERVO CAPIT</h3>
-<div class="value" id="lblServo2">Capit (10°)</div>
-<div class="servo-grid">
-<button onclick="gerakServo(2,15)">▲ BUKA</button>
-<button onclick="gerakServo(2,-15)">▼ TUTUP</button>
-</div>
-</div>
-
-</div>
-
-<div class="panel chart-panel">
-<h3>📈 GRAFIK SUHU</h3>
-<div class="chart-wrap">
-<canvas id="tempChart"></canvas>
-</div>
-</div>
-
-<div class="panel serial-panel">
-<h3>💻 SERIAL MONITOR ESP32</h3>
-<div id="serialBox"></div>
-<button class="clear" onclick="bersihkanSerial()">BERSIHKAN LOG</button>
+    <div class="panel blue small">
+      <div class="sub-lbl" id="lblServo1">Lengan (90°)</div>
+      <div class="pair">
+        <button class="btn" onclick="gerakServo(1,15)">▲ NAIK</button>
+        <button class="btn" onclick="gerakServo(1,-15)">▼ TURUN</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-<div class="panel">
-<h3>📥 DATA SUHU</h3>
-<div class="value">Jumlah data: <span id="jmlData">0</span></div>
-<button class="download" onclick="unduhData()">UNDUH DATA CSV</button>
-<button class="settings" onclick="bukaModal()">⚙️ PENGATURAN MQTT</button>
-</div>
-
-<div class="modal" id="modalSettings">
-<div class="modal-box">
-<h3>Pengaturan MQTT</h3>
-<label>Host Broker</label>
-<input id="inputBroker" value="broker.hivemq.com">
-<label>Nama Topik Robot</label>
-<input id="inputTopic" value="RumahLuckyGeng/SPIRIT">
-<div class="actions">
-<button onclick="simpanPengaturan()">HUBUNGKAN</button>
-<button style="background:#64748b" onclick="tutupModal()">BATAL</button>
-</div>
-</div>
+<!-- MODAL -->
+<div class="overlay" id="modalSettings">
+  <div class="modal">
+    <h3>⚙️ Pengaturan koneksi</h3>
+    <div><label>Host broker MQTT</label><input type="text" id="inputBroker" value="broker.hivemq.com" /></div>
+    <div><label>Nama mobil (topik)</label><input type="text" id="inputTopic" value="RumahLuckyGeng/SPIRIT" /></div>
+    <div class="actions">
+      <button class="btn" onclick="simpanPengaturan()">Hubungkan</button>
+      <button class="btn-cancel" onclick="tutupModal()">Batal</button>
+    </div>
+  </div>
 </div>
 
 <script>
-// ========================================
-// KONFIGURASI MQTT
-// ========================================
+// =====================================================
+// KONFIGURASI SPIRIT TIM 04
+// =====================================================
 
-let brokerHost = "broker.hivemq.com";
-let namaMobil = "RumahLuckyGeng/SPIRIT";
 let client = null;
 
-let sudutServo1 = 10;
-let sudutServo2 = 10;
+let brokerHost = "broker.hivemq.com";
 
+let namaMobil = "RumahLuckyGeng/SPIRIT";
+
+// Posisi awal mengikuti Arduino
+let sudutServo1 = 90;
+let sudutServo2 = 75;
+
+// PWM mengikuti batas Arduino 0-225
+let kecepatanMotor = 200;
+
+// Timeout deteksi ESP32
+const ESP_TIMEOUT = 5000;
 let espLastSeen = 0;
-const ESP_TIMEOUT = 15000;
 
-let dataLog = [];
+// Kontrol motor
 let motorTimer = null;
-let arahAktif = null;
+let arahAktif = "STOP";
 
-// ========================================
-// GRAFIK
-// ========================================
+// Data suhu
+let dataLog = [];
+
+// Topik MQTT
+function topik(nama) {
+  return `${namaMobil}/${nama}`;
+}
+
+// =====================================================
+// GRAFIK SUHU
+// =====================================================
 
 const tempChart = new Chart(
-document.getElementById("tempChart"),
-{
- type:"line",
- data:{
-  labels:[],
-  datasets:[{
-   label:"Suhu °C",
-   data:[],
-   borderColor:"#2563eb",
-   backgroundColor:"rgba(37,99,235,.1)",
-   fill:true,
-   tension:.3
-  }]
- },
- options:{
-  responsive:true,
-  maintainAspectRatio:false,
-  animation:false,
-  scales:{
-   y:{title:{display:true,text:"Suhu °C"}},
-   x:{title:{display:true,text:"Waktu"}}
-  }
- }
-});
+  document.getElementById('tempChart').getContext('2d'),
+  {
+    type: 'line',
 
-// ========================================
-// STATUS
-// ========================================
+    data: {
+      labels: [],
 
-function setPill(id,teks,ok){
- const el=document.getElementById(id);
- el.innerText=teks;
- el.classList.toggle("ok",ok);
-}
+      datasets: [{
+        label: 'Suhu (°C)',
+        data: [],
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37,99,235,.10)',
+        borderWidth: 2,
+        tension: .3,
+        fill: true,
+        pointRadius: 3,
+        pointBackgroundColor: '#2563eb'
+      }]
+    },
 
-function tambahLog(teks){
- const box=document.getElementById("serialBox");
- const row=document.createElement("div");
- row.textContent="["+new Date().toLocaleTimeString()+"] "+teks;
- box.appendChild(row);
- box.scrollTop=box.scrollHeight;
-}
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
 
-function bersihkanSerial(){
- document.getElementById("serialBox").innerHTML="";
-}
+      plugins: {
+        legend: {
+          display: false
+        },
 
-// ========================================
-// KONEKSI MQTT
-// ========================================
+        tooltip: {
+          callbacks: {
+            title: i => 'Waktu: ' + i[0].label,
+            label: i => 'Suhu: ' + i.parsed.y + ' °C'
+          }
+        }
+      },
 
-function mulaiKoneksiMQTT(){
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: 'Waktu',
+            color: '#475569'
+          },
 
- if(client){
-  client.end(true);
- }
+          ticks: {
+            color: '#64748b',
+            maxTicksLimit: 8
+          },
 
- espLastSeen=0;
+          grid: {
+            color: '#f1f5f9'
+          }
+        },
 
- setPill("brokerStatus","Menghubungkan...",false);
- setPill("espStatus","ESP32 Offline",false);
+        y: {
+          title: {
+            display: true,
+            text: 'Suhu (°C)',
+            color: '#475569'
+          },
 
- const url=`wss://${brokerHost}:8884/mqtt`;
+          ticks: {
+            color: '#64748b'
+          },
 
- const clientId="Dashboard_SPIRIT_"+Math.random().toString(16).slice(2,8);
-
- client=mqtt.connect(url,{
-  clientId:clientId,
-  reconnectPeriod:3000,
-  connectTimeout:10000
- });
-
- client.on("connect",()=>{
-  setPill("brokerStatus","Broker Terhubung",true);
-  tambahLog("MQTT berhasil terhubung");
-
-  [
-   "suhu","waktu","sd","firebase",
-   "serial","status"
-  ].forEach(t=>{
-   client.subscribe(`${namaMobil}/${t}`);
-  });
- });
-
- client.on("message",(topic,message)=>{
-
-  const val=message.toString();
-
-  espLastSeen=Date.now();
-
-  setPill("espStatus","ESP32 Online",true);
-
-  if(topic===`${namaMobil}/suhu`){
-
-   document.getElementById("valSuhu").innerText=val+" °C";
-
-   const angka=parseFloat(val);
-
-   if(!isNaN(angka)){
-
-    const waktu=document.getElementById("valWaktu").innerText;
-
-    tempChart.data.labels.push(waktu);
-    tempChart.data.datasets[0].data.push(angka);
-
-    if(tempChart.data.labels.length>30){
-     tempChart.data.labels.shift();
-     tempChart.data.datasets[0].data.shift();
+          grid: {
+            color: '#e2e8f0'
+          }
+        }
+      }
     }
-
-    tempChart.update("none");
-
-    dataLog.push({
-     tanggal:new Date().toLocaleDateString("id-ID"),
-     waktu:waktu,
-     suhu:angka
-    });
-
-    document.getElementById("jmlData").innerText=dataLog.length;
-   }
   }
-
-  else if(topic===`${namaMobil}/waktu`){
-   document.getElementById("valWaktu").innerText=val;
-  }
-
-  else if(topic===`${namaMobil}/sd`){
-   document.getElementById("valSD").innerText=val;
-  }
-
-  else if(topic===`${namaMobil}/firebase`){
-
-   const ok=val.toLowerCase().includes("terhubung");
-
-   setPill("firebaseStatus","Firebase "+val,ok);
-  }
-
-  else if(topic===`${namaMobil}/serial`){
-   tambahLog(val);
-  }
-
-  else if(topic===`${namaMobil}/status`){
-
-   const online=val.toLowerCase()==="online";
-
-   setPill(
-    "espStatus",
-    online?"ESP32 Online":"ESP32 Offline",
-    online
-   );
-  }
- });
-
- client.on("close",()=>{
-  setPill("brokerStatus","Broker Terputus",false);
-  setPill("espStatus","ESP32 Offline",false);
- });
-
- client.on("error",err=>{
-  tambahLog("MQTT Error: "+err.message);
- });
-}
-
-// ========================================
-// STATUS ONLINE
-// ========================================
-
-setInterval(()=>{
-
- const online=
- espLastSeen>0 &&
- Date.now()-espLastSeen<ESP_TIMEOUT;
-
- setPill(
-  "espStatus",
-  online?"ESP32 Online":"ESP32 Offline",
-  online
- );
-
-},2000);
-
-// ========================================
-// KIRIM MQTT
-// ========================================
-
-function kirim(topik,pesan){
-
- if(client && client.connected){
-  client.publish(`${namaMobil}/${topik}`,String(pesan));
- }
-}
-
-// ========================================
-// KONTROL MOTOR
-// ========================================
-
-function mulaiMotor(arah){
-
- hentikanMotor();
-
- if(!client || !client.connected){
-  tambahLog("MQTT belum terhubung");
-  return;
- }
-
- arahAktif=arah;
-
- kirim("arah",arah);
-
- // Kirim ulang setiap 250 ms selama tombol ditahan.
- motorTimer=setInterval(()=>{
-  if(arahAktif){
-   kirim("arah",arahAktif);
-  }
- },250);
-
- tambahLog("Motor: "+arah);
-}
-
-function hentikanMotor(){
-
- if(motorTimer){
-  clearInterval(motorTimer);
-  motorTimer=null;
- }
-
- arahAktif=null;
-
- kirim("arah","STOP");
-}
-
-// Tombol mouse dan layar sentuh
-
-document.querySelectorAll("[data-direction]").forEach(btn=>{
-
- const arah=btn.dataset.direction;
-
- btn.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  btn.setPointerCapture(e.pointerId);
-  mulaiMotor(arah);
- });
-
- btn.addEventListener("pointerup",e=>{
-  e.preventDefault();
-  hentikanMotor();
- });
-
- btn.addEventListener("pointercancel",hentikanMotor);
- btn.addEventListener("lostpointercapture",hentikanMotor);
-});
-
-document.getElementById("stopButton").addEventListener(
- "click",
- hentikanMotor
 );
 
-// ========================================
-// KECEPATAN
-// ========================================
+// =====================================================
+// STATUS KONEKSI
+// =====================================================
 
-const slider=document.getElementById("speedSlider");
+function setPill(id, teks, ok) {
 
-slider.addEventListener("input",()=>{
+  const el = document.getElementById(id);
 
- const nilai=parseInt(slider.value);
+  el.innerText = teks;
 
- document.getElementById("lblSpeed").innerText="PWM: "+nilai;
+  el.classList.toggle('ok', ok);
+}
 
- kirim("kecepatan",nilai);
+function setESP(online) {
+
+  setPill(
+    'espStatus',
+    online ? 'ESP32 Online' : 'ESP32 Offline',
+    online
+  );
+}
+
+function perbaruiStatusESP() {
+
+  const online =
+    espLastSeen > 0 &&
+    (Date.now() - espLastSeen) < ESP_TIMEOUT;
+
+  setESP(online);
+}
+
+setInterval(perbaruiStatusESP, 1000);
+
+// =====================================================
+// SERIAL MONITOR
+// =====================================================
+
+function tambahLog(teks) {
+
+  const box = document.getElementById("serialBox");
+
+  const jam = new Date()
+    .toTimeString()
+    .split(' ')[0];
+
+  const row = document.createElement('div');
+
+  row.textContent = `[${jam}] > ${teks}`;
+
+  box.appendChild(row);
+
+  // Batasi jumlah baris agar browser tetap ringan
+  while (box.children.length > 200) {
+    box.removeChild(box.firstChild);
+  }
+
+  box.scrollTop = box.scrollHeight;
+}
+
+function bersihkanSerial() {
+
+  document.getElementById("serialBox").innerHTML = "";
+}
+
+// =====================================================
+// MODAL PENGATURAN
+// =====================================================
+
+function bukaModal() {
+
+  document.getElementById("inputBroker").value =
+    brokerHost;
+
+  document.getElementById("inputTopic").value =
+    namaMobil;
+
+  document.getElementById("modalSettings").style.display =
+    "flex";
+}
+
+function tutupModal() {
+
+  document.getElementById("modalSettings").style.display =
+    "none";
+}
+
+function simpanPengaturan() {
+
+  const b = document.getElementById("inputBroker").value.trim();
+
+  const t = document.getElementById("inputTopic").value.trim();
+
+  if (!b || !t) {
+
+    alert("Broker dan Nama Mobil wajib diisi!");
+
+    return;
+  }
+
+  // Hentikan motor sebelum mengganti koneksi
+  hentikanMotor();
+
+  brokerHost = b;
+
+  namaMobil = t;
+
+  document.getElementById("topicLabel").innerText =
+    `ID: ${namaMobil}`;
+
+  tutupModal();
+
+  mulaiKoneksiMQTT();
+}
+
+// =====================================================
+// KONEKSI MQTT
+// =====================================================
+
+function mulaiKoneksiMQTT() {
+
+  hentikanMotor();
+
+  if (client) {
+
+    client.removeAllListeners();
+
+    client.end(true);
+  }
+
+  espLastSeen = 0;
+
+  setESP(false);
+
+  setPill(
+    'brokerStatus',
+    'Menghubungkan...',
+    false
+  );
+
+  setPill(
+    'firebaseStatus',
+    'Firebase Menunggu',
+    false
+  );
+
+  tambahLog(
+    `Menghubungkan ke ${brokerHost}`
+  );
+
+  const url = `wss://${brokerHost}:8884/mqtt`;
+
+  const clientId =
+    "DASH_SPIRIT_TIM04_" +
+    Math.random().toString(16).substring(2, 10);
+
+  client = mqtt.connect(url, {
+
+    clientId: clientId,
+
+    clean: true,
+
+    connectTimeout: 10000,
+
+    reconnectPeriod: 3000,
+
+    keepalive: 30
+  });
+
+  // MQTT BERHASIL TERHUBUNG
+  client.on("connect", () => {
+
+    setPill(
+      'brokerStatus',
+      'Broker Terhubung',
+      true
+    );
+
+    tambahLog(
+      "Broker MQTT berhasil terhubung."
+    );
+
+    // Subscribe sesuai topik Arduino
+    const daftarTopik = [
+      "suhu",
+      "waktu",
+      "sd",
+      "firebase",
+      "serial"
+    ];
+
+    daftarTopik.forEach(nama => {
+
+      client.subscribe(
+        topik(nama),
+        { qos: 0 }
+      );
+    });
+
+    // Kirim kecepatan awal ke Arduino
+    client.publish(
+      topik("kecepatan"),
+      String(kecepatanMotor)
+    );
+
+    tambahLog(
+      "Monitoring SPIRIT aktif."
+    );
+  });
+
+  // MENERIMA DATA DARI ESP32
+  client.on("message", (topicMQTT, message) => {
+
+    const val = message.toString().trim();
+
+    // Semua pesan dari ESP menjadi tanda ESP masih aktif
+    espLastSeen = Date.now();
+
+    perbaruiStatusESP();
+
+    // ==========================================
+    // SUHU DS18B20
+    // ==========================================
+
+    if (topicMQTT === topik("suhu")) {
+
+      const angka = parseFloat(val);
+
+      if (!Number.isFinite(angka)) return;
+
+      document.getElementById("valSuhu").innerText =
+        `${angka.toFixed(2)} °C`;
+
+      const rtc = document.getElementById("valWaktu").innerText;
+
+      const waktu =
+        rtc !== "--:--:--"
+          ? rtc
+          : new Date().toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit'
+            });
+
+      // Grafik suhu
+      tempChart.data.labels.push(waktu);
+
+      tempChart.data.datasets[0].data.push(angka);
+
+      if (tempChart.data.labels.length > 30) {
+
+        tempChart.data.labels.shift();
+
+        tempChart.data.datasets[0].data.shift();
+      }
+
+      tempChart.update('none');
+
+      // Simpan data untuk CSV
+      dataLog.push({
+
+        tanggal: new Date().toLocaleDateString('id-ID'),
+
+        waktu: waktu,
+
+        suhu: angka
+      });
+
+      document.getElementById("jmlData").innerText =
+        dataLog.length;
+    }
+
+    // ==========================================
+    // WAKTU RTC
+    // ==========================================
+
+    else if (topicMQTT === topik("waktu")) {
+
+      document.getElementById("valWaktu").innerText =
+        val;
+    }
+
+    // ==========================================
+    // MICROSD
+    // ==========================================
+
+    else if (topicMQTT === topik("sd")) {
+
+      document.getElementById("valSD").innerText =
+        val;
+    }
+
+    // ==========================================
+    // FIREBASE
+    // ==========================================
+
+    else if (topicMQTT === topik("firebase")) {
+
+      const status = val.toLowerCase();
+
+      const berhasil =
+        status.includes("terkirim") ||
+        status.includes("ok") ||
+        status.includes("berhasil");
+
+      setPill(
+        'firebaseStatus',
+        `Firebase ${val}`,
+        berhasil
+      );
+    }
+
+    // ==========================================
+    // SERIAL MONITOR
+    // ==========================================
+
+    else if (topicMQTT === topik("serial")) {
+
+      tambahLog(val);
+    }
+  });
+
+  // MQTT TERPUTUS
+  client.on("close", () => {
+
+    hentikanMotor();
+
+    setPill(
+      'brokerStatus',
+      'Broker Terputus',
+      false
+    );
+
+    setESP(false);
+
+    tambahLog(
+      "Koneksi MQTT terputus."
+    );
+  });
+
+  client.on("reconnect", () => {
+
+    setPill(
+      'brokerStatus',
+      'Menghubungkan...',
+      false
+    );
+  });
+
+  client.on("offline", () => {
+
+    hentikanMotor();
+
+    setESP(false);
+  });
+
+  client.on("error", err => {
+
+    tambahLog(
+      `MQTT Error: ${err.message}`
+    );
+  });
+}
+
+// =====================================================
+// KONTROL KECEPATAN MOTOR
+// =====================================================
+
+function ubahKecepatan(nilai) {
+
+  kecepatanMotor = Math.max(
+    0,
+    Math.min(225, parseInt(nilai, 10) || 0)
+  );
+
+  const persen = Math.round(
+    kecepatanMotor / 225 * 100
+  );
+
+  document.getElementById("lblSpeed").innerText =
+    `${kecepatanMotor} (${persen}%)`;
+
+  if (client && client.connected) {
+
+    client.publish(
+      topik("kecepatan"),
+      String(kecepatanMotor)
+    );
+  }
+}
+
+// =====================================================
+// KONTROL ARAH MOTOR
+// =====================================================
+
+function kirimArah(perintah, e) {
+
+  if (e) {
+
+    e.preventDefault();
+  }
+
+  // Jika STOP, hentikan pengiriman berulang
+  if (perintah === "STOP") {
+
+    hentikanMotor();
+
+    return;
+  }
+
+  // Pastikan MQTT tersedia
+  if (!client || !client.connected) {
+
+    tambahLog(
+      "Motor tidak dapat bergerak: MQTT terputus."
+    );
+
+    return;
+  }
+
+  arahAktif = perintah;
+
+  // Hapus timer sebelumnya
+  if (motorTimer) {
+
+    clearInterval(motorTimer);
+
+    motorTimer = null;
+  }
+
+  // Kirim perintah langsung
+  client.publish(
+    topik("arah"),
+    arahAktif
+  );
+
+  tambahLog(
+    `Motor: ${arahAktif}`
+  );
+
+  // Kirim ulang setiap 250 ms selama tombol ditahan
+  motorTimer = setInterval(() => {
+
+    if (client && client.connected && arahAktif !== "STOP") {
+
+      client.publish(
+        topik("arah"),
+        arahAktif
+      );
+
+    } else {
+
+      hentikanMotor();
+    }
+
+  }, 250);
+}
+
+// =====================================================
+// STOP MOTOR
+// =====================================================
+
+function hentikanMotor() {
+
+  if (motorTimer) {
+
+    clearInterval(motorTimer);
+
+    motorTimer = null;
+  }
+
+  const sebelumnya = arahAktif;
+
+  arahAktif = "STOP";
+
+  if (client && client.connected) {
+
+    client.publish(
+      topik("arah"),
+      "STOP"
+    );
+
+    if (sebelumnya !== "STOP") {
+
+      tambahLog("Motor: STOP");
+    }
+  }
+}
+
+// =====================================================
+// SERVO LENGAN DAN CAPIT
+// =====================================================
+
+function gerakServo(nomor, delta) {
+
+  if (!client || !client.connected) {
+
+    tambahLog(
+      "Servo tidak dapat bergerak: MQTT terputus."
+    );
+
+    return;
+  }
+
+  // SERVO LENGAN
+  if (nomor === 1) {
+
+    sudutServo1 = Math.max(
+      20,
+      Math.min(160, sudutServo1 + delta)
+    );
+
+    document.getElementById("lblServo1").innerText =
+      `Lengan (${sudutServo1}°)`;
+
+    client.publish(
+      topik("lengan"),
+      String(sudutServo1)
+    );
+
+    tambahLog(
+      `Servo lengan: ${sudutServo1}°`
+    );
+  }
+
+  // SERVO CAPIT
+  else if (nomor === 2) {
+
+    sudutServo2 = Math.max(
+      30,
+      Math.min(120, sudutServo2 + delta)
+    );
+
+    document.getElementById("lblServo2").innerText =
+      `Capit (${sudutServo2}°)`;
+
+    client.publish(
+      topik("capit"),
+      String(sudutServo2)
+    );
+
+    tambahLog(
+      `Servo capit: ${sudutServo2}°`
+    );
+  }
+}
+
+// =====================================================
+// UNDUH DATA CSV
+// =====================================================
+
+function unduhData() {
+
+  if (dataLog.length === 0) {
+
+    alert(
+      "Belum ada data suhu yang diterima."
+    );
+
+    return;
+  }
+
+  const baris = [
+
+    "Tanggal,Waktu,Suhu (C)",
+
+    ...dataLog.map(d =>
+      `${d.tanggal},${d.waktu},${d.suhu}`
+    )
+  ];
+
+  const blob = new Blob(
+    ["\ufeff" + baris.join("\n")],
+    {
+      type: "text/csv;charset=utf-8;"
+    }
+  );
+
+  const a = document.createElement("a");
+
+  a.href = URL.createObjectURL(blob);
+
+  a.download =
+    `SPIRIT_Tim04_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.csv`;
+
+  document.body.appendChild(a);
+
+  a.click();
+
+  a.remove();
+
+  setTimeout(() => {
+
+    URL.revokeObjectURL(a.href);
+
+  }, 1000);
+
+  tambahLog(
+    "File CSV berhasil diunduh."
+  );
+}
+
+// =====================================================
+// PENGAMAN SAAT HALAMAN DITINGGALKAN
+// =====================================================
+
+window.addEventListener("blur", () => {
+
+  hentikanMotor();
 });
 
-// ========================================
-// KONTROL SERVO
-// ========================================
+document.addEventListener("visibilitychange", () => {
 
-function gerakServo(nomor,delta){
+  if (document.hidden) {
 
- if(nomor===1){
-
-  sudutServo1=Math.max(0,Math.min(180,sudutServo1+delta));
-
-  document.getElementById("lblServo1").innerText=
-   "Lengan ("+sudutServo1+"°)";
-
-  kirim("lengan",sudutServo1);
- }
-
- else{
-
-  sudutServo2=Math.max(0,Math.min(180,sudutServo2+delta));
-
-  document.getElementById("lblServo2").innerText=
-   "Capit ("+sudutServo2+"°)";
-
-  kirim("capit",sudutServo2);
- }
-}
-
-// ========================================
-// UNDUH CSV
-// ========================================
-
-function unduhData(){
-
- if(dataLog.length===0){
-  alert("Belum ada data suhu.");
-  return;
- }
-
- const baris=[
-  "Tanggal,Waktu,Suhu (C)",
-  ...dataLog.map(d=>
-   `${d.tanggal},${d.waktu},${d.suhu}`
-  )
- ];
-
- const blob=new Blob(
-  ["\ufeff"+baris.join("\n")],
-  {type:"text/csv;charset=utf-8"}
- );
-
- const url=URL.createObjectURL(blob);
-
- const a=document.createElement("a");
- a.href=url;
- a.download="SPIRIT_data_suhu.csv";
-
- a.click();
-
- URL.revokeObjectURL(url);
-}
-
-// ========================================
-// PENGATURAN MQTT
-// ========================================
-
-function bukaModal(){
- document.getElementById("inputBroker").value=brokerHost;
- document.getElementById("inputTopic").value=namaMobil;
- document.getElementById("modalSettings").style.display="flex";
-}
-
-function tutupModal(){
- document.getElementById("modalSettings").style.display="none";
-}
-
-function simpanPengaturan(){
-
- const b=document.getElementById("inputBroker").value.trim();
- const t=document.getElementById("inputTopic").value.trim();
-
- if(!b || !t){
-  alert("Broker dan topik harus diisi.");
-  return;
- }
-
- brokerHost=b;
- namaMobil=t;
-
- tutupModal();
-
- mulaiKoneksiMQTT();
-}
-
-// ========================================
-// START
-// ========================================
-
-window.addEventListener("load",()=>{
- mulaiKoneksiMQTT();
+    hentikanMotor();
+  }
 });
 
-window.addEventListener("blur",()=>{
- hentikanMotor();
+// Lepaskan kontrol saat pointer keluar dari halaman
+window.addEventListener("mouseup", () => {
+
+  if (arahAktif !== "STOP") {
+
+    hentikanMotor();
+  }
 });
 
+// =====================================================
+// INISIALISASI
+// =====================================================
+
+window.addEventListener("load", () => {
+
+  // Tampilkan posisi servo awal sesuai firmware
+  document.getElementById("lblServo1").innerText =
+    `Lengan (${sudutServo1}°)`;
+
+  document.getElementById("lblServo2").innerText =
+    `Capit (${sudutServo2}°)`;
+
+  // Tampilkan kecepatan awal
+  ubahKecepatan(kecepatanMotor);
+
+  tambahLog(
+    "Dashboard SPIRIT Tim 04 dimulai."
+  );
+
+  mulaiKoneksiMQTT();
+});
+
+// Saat halaman ditutup, coba kirim STOP
+window.addEventListener("beforeunload", () => {
+
+  hentikanMotor();
+});
 </script>
+
 </body>
 </html>
